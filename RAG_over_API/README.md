@@ -220,6 +220,7 @@ RAG_over_API/
 │   ├── vector_store.py  # 5. create collection, store vectors, search
 │   └── ingest.py        # runs steps 1-5 in order
 ├── query.py             # RAG: question → top matching chunks
+├── view_data.py         # print everything stored in Qdrant (local mode has no web UI)
 ├── metadata_filtering.py # concept demo: search only chunks matching a metadata condition
 ├── rerank.py            # concept demo: re-score search results with a cross-encoder
 ├── router.py            # ⭐ DECISION: Gemini decides API or NO_API

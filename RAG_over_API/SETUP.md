@@ -146,6 +146,34 @@ Re-running ingestion deletes the old collection and rebuilds it, so it is safe t
 
 ---
 
+## 8B. Look at what is stored in Qdrant
+
+Local-mode Qdrant is only a folder (`qdrant_data/`) of database files. It has **no web page**, and the files
+are not readable in a text editor. To see the data, run:
+
+```bash
+python view_data.py              # id, category, section and text of every chunk
+python view_data.py --vectors    # also the first numbers of each embedding
+```
+
+Expected: `Collection 'hr_policy' has 29 points`, then one block per chunk.
+
+**Optional: the Qdrant web dashboard (needs Docker).** The dashboard only exists in Qdrant *server* mode.
+
+1. Start the server (Docker Desktop or Colima must be running):
+   ```bash
+   docker run -p 6333:6333 -v "$(pwd)/qdrant_server_data:/qdrant/storage" qdrant/qdrant
+   ```
+2. In `.env` add: `QDRANT_URL=http://localhost:6333`
+3. Ingest again (the server starts empty): `python -m ingest.ingest`
+4. Open http://localhost:6333/dashboard → Collections → `hr_policy` → Points. You can see every chunk with its
+   metadata, and use the Search / Visualize tabs.
+
+Remove the `QDRANT_URL` line from `.env` to go back to the local folder. The two modes keep separate data.
+In server mode several scripts can run at the same time (no one-process-at-a-time limit).
+
+---
+
 ## 9. Fetch data from the database (RAG retrieval only)
 
 ```bash
@@ -307,6 +335,7 @@ Each normal question uses 2 Gemini calls (router + answer) and 0 or 1 Tavily cre
 | `No module named 'ingest'` | Run commands from the project root; use `python -m ingest.ingest` (not `python ingest/ingest.py`) |
 | `Storage folder qdrant_data is already accessed by another instance` | Another Python process has Qdrant open. Close it and retry |
 | `Collection ... doesn't exist` / empty results | Run `python -m ingest.ingest` first |
+| "I can't see my data in Qdrant" | Local mode has no dashboard. Run `python view_data.py`, or use server mode (section 8B) |
 | `KeyError: 'category'` or `'section'` | Data was ingested with the old version. Run `python -m ingest.ingest` again |
 | `No '## ' sections found` | Metadata splitting needs headings like `## 1. Working Hours` in your document |
 | `rerank.py` is slow the first time | It is downloading the cross-encoder model once; later runs are fast |

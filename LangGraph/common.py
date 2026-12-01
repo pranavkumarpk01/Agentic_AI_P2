@@ -18,6 +18,15 @@ def get_llm(temperature: float = 0.2) -> ChatGoogleGenerativeAI:
     )
 
 
+def text_of(message) -> str:
+    """Return the plain text of an LLM reply.
+    Newer Gemini models can return a list of parts instead of a string; this handles both."""
+    content = message.content
+    if isinstance(content, str):
+        return content
+    return "".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in content)
+
+
 def show_state(label: str, state: dict, max_len: int = 300) -> None:
     """Print the state in a readable way. Long values are shortened."""
     print(f"\n=== {label} ===")

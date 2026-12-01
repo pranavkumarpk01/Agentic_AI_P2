@@ -1,0 +1,5 @@
+# A namespace = a separate "room" in the cluster just for ShopEasy
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shopeasy

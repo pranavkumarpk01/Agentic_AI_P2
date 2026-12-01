@@ -1,0 +1,13 @@
+# Service = a stable name + port in front of the pod (pods come and go, the Service stays)
+apiVersion: v1
+kind: Service
+metadata:
+  name: shopeasy-agent
+  namespace: shopeasy
+spec:
+  type: ClusterIP
+  selector:
+    app: shopeasy-agent
+  ports:
+    - port: 8501        # port of the Service
+      targetPort: 8501  # port Streamlit listens on in the container

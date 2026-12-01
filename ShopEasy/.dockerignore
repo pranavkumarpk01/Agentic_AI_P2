@@ -1,0 +1,23 @@
+# Never copy secrets into the image (the key is passed at run time with --env-file)
+.env
+
+# Local-only folders
+.venv/
+data/
+__pycache__/
+**/__pycache__/
+*.pyc
+.git/
+.gitignore
+
+# Not needed inside the container
+Dockerfile
+.dockerignore
+claude.md
+*.md
+*.pdf
+
+# Teaching material, docs and k8s files are not part of the app
+teaching/
+docs/
+k8s/

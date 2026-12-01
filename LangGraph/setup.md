@@ -46,6 +46,12 @@ python 06_tool_calling.py
 python 07_conditional_execution.py
 python 08_retry_mechanism.py
 python 09_multi_agent.py
+python 10_planning_vs_reactive.py
+
+# subfolders: run from this LangGraph folder
+python memory/01_short_term_memory.py          # ... up to 05
+python guardrails/01_input_guardrails.py       # ... up to 04 (04 asks yes/no)
+python evaluation/01_rule_based_eval.py        # ... up to 04
 ```
 
 ## 8. Troubleshooting

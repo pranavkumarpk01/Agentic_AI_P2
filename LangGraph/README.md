@@ -24,6 +24,7 @@ Each example prints the state **BEFORE** the graph starts and **AFTER** every st
 | 7 | `07_conditional_execution.py` | Routing to different nodes based on the state |
 | 8 | `08_retry_mechanism.py` | Retrying when a call fails or the answer is invalid |
 | 9 | `09_multi_agent.py` | A supervisor agent directing researcher and writer agents |
+| 10 | `10_planning_vs_reactive.py` | Same task solved by a reactive (ReAct) agent and a plan-and-execute agent |
 | - | `common.py` | Shared helpers: Gemini setup and state printing |
 | - | `requirements.txt` | Python libraries to install |
 | - | `.env.example` | Template for your API key |
@@ -57,6 +58,27 @@ In production you can also use LangGraph's built-in retry: `builder.add_node("ca
 
 ### 9. Multi-agent system
 A `supervisor` reads the task and what is already done, then chooses `researcher`, `writer` or `finish`. Each worker does its job and returns control to the supervisor. `steps` is a safety limit so the loop always ends.
+
+## Agent engineering folders
+
+Run these from the LangGraph folder, for example `python memory/01_short_term_memory.py`.
+
+| Folder | Files | What it teaches |
+|---|---|---|
+| `memory/` | `01_short_term_memory.py` | Checkpointer + thread_id: memory inside one conversation |
+| | `02_trim_and_summarize.py` | Keeping history small: trim vs summarize |
+| | `03_long_term_memory.py` | Semantic memory: facts about a user, shared across threads (Store) |
+| | `04_episodic_memory.py` | Episodic memory: reusing past experiences as examples |
+| | `05_procedural_memory.py` | Procedural memory: the agent rewrites its own instructions from feedback |
+| `guardrails/` | `01_input_guardrails.py` | Rule-based input checks: prompt injection, PII masking |
+| | `02_llm_guardrail.py` | An LLM classifier as a topic/safety guard |
+| | `03_output_guardrails.py` | Validating the LLM's output (schema + content) with retry and fallback |
+| | `04_action_guardrails.py` | Tool allowlist, argument checks, human approval for risky tools |
+| `evaluation/` | `hr_bot.py`, `eval_dataset.json` | The small HR bot under test and its test cases |
+| | `01_rule_based_eval.py` | Keyword checks + latency |
+| | `02_llm_as_judge.py` | A second LLM grades correctness 1-5 |
+| | `03_rag_eval.py` | Retrieval hit rate and MRR + faithfulness |
+| | `04_agent_eval.py` | Did the agent pick the right tool and arguments? |
 
 ## Run order suggestion
 Run 1 to 9 in order. Each file builds on the idea in the one before it.

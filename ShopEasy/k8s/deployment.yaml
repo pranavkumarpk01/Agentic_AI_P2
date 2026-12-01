@@ -1,0 +1,57 @@
+# Deployment = "keep 1 copy of the ShopEasy container running; restart it if it dies"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shopeasy-agent
+  namespace: shopeasy
+  labels:
+    app: shopeasy-agent
+spec:
+  replicas: 1                      # keep 1: SQLite files + Gemini free-tier limits
+  strategy:
+    type: Recreate                 # stop old pod before starting new one (never 2 pods on the same SQLite)
+  selector:
+    matchLabels:
+      app: shopeasy-agent
+  template:
+    metadata:
+      labels:
+        app: shopeasy-agent
+    spec:
+      securityContext:
+        fsGroup: 1000              # lets "appuser" (uid 1000 in the image) write to the volume
+      containers:
+        - name: app
+          image: shopeasy-agent:v1
+          imagePullPolicy: IfNotPresent   # use the image loaded into kind, don't pull from internet
+          ports:
+            - containerPort: 8501         # Streamlit
+          envFrom:
+            - secretRef:
+                name: shopeasy-env        # GOOGLE_API_KEY + GEMINI_MODEL from .env
+          volumeMounts:
+            - name: data
+              mountPath: /app/data        # same folder the Docker volume used
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          readinessProbe:                 # "ready for traffic?" — Streamlit's own health URL
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:                  # "still alive?" — restart the container if this fails
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            failureThreshold: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: shopeasy-data

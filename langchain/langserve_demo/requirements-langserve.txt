@@ -1,0 +1,4 @@
+-r ../requirements.txt
+langserve[all]==0.3.3
+uvicorn
+httpx

@@ -11,11 +11,13 @@ Vocabulary:
 """
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct
-from config import QDRANT_PATH, COLLECTION
+from config import QDRANT_PATH, QDRANT_URL, COLLECTION
 
 
 def get_client() -> QdrantClient:
-    return QdrantClient(path=QDRANT_PATH)
+    if QDRANT_URL:                      # server mode (Docker) - has a web dashboard
+        return QdrantClient(url=QDRANT_URL)
+    return QdrantClient(path=QDRANT_PATH)   # local mode - just a folder, no dashboard
 
 
 def create_collection(client: QdrantClient, vector_size: int) -> None:

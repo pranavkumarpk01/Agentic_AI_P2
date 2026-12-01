@@ -1,0 +1,78 @@
+{
+  "qa": [
+    {
+      "id": "q1",
+      "question": "How many sick leaves can I carry forward?",
+      "reference_answer": "Up to 5 unused sick leaves can be carried forward to the next year.",
+      "must_include": ["5"],
+      "relevant_doc": "leave_policy"
+    },
+    {
+      "id": "q2",
+      "question": "Can I work from home on Fridays?",
+      "reference_answer": "Yes, employees can work from home up to 2 days per week with manager approval.",
+      "must_include": ["2", "approval"],
+      "relevant_doc": "wfh_policy"
+    },
+    {
+      "id": "q3",
+      "question": "What is the deadline to submit internet bill claims?",
+      "reference_answer": "Claims must be submitted before the 5th of the next month.",
+      "must_include": ["5th"],
+      "relevant_doc": "reimbursement_policy"
+    },
+    {
+      "id": "q4",
+      "question": "How quickly will I get a new laptop if mine is damaged?",
+      "reference_answer": "A replacement laptop is issued within 3 working days.",
+      "must_include": ["3"],
+      "relevant_doc": "laptop_policy"
+    },
+    {
+      "id": "q5",
+      "question": "What is the notice period for interns?",
+      "reference_answer": "The notice period for interns is 15 days.",
+      "must_include": ["15"],
+      "relevant_doc": "notice_period"
+    },
+    {
+      "id": "q6",
+      "question": "If I resign, how long must I keep working before my last day?",
+      "reference_answer": "60 days for full-time employees (15 days for interns).",
+      "must_include": ["60"],
+      "relevant_doc": "notice_period"
+    }
+  ],
+  "tool_cases": [
+    {
+      "id": "t1",
+      "question": "What is the leave balance for employee E101?",
+      "expected_tool": "check_leave_balance",
+      "expected_args": {"employee_id": "E101"}
+    },
+    {
+      "id": "t2",
+      "question": "Please apply 2 days of leave for E205.",
+      "expected_tool": "apply_leave",
+      "expected_args": {"employee_id": "E205", "days": 2}
+    },
+    {
+      "id": "t3",
+      "question": "My laptop screen is cracked and flickering.",
+      "expected_tool": "raise_it_ticket",
+      "expected_args": {}
+    },
+    {
+      "id": "t4",
+      "question": "What is the company's work from home rule?",
+      "expected_tool": "search_policy",
+      "expected_args": {}
+    },
+    {
+      "id": "t5",
+      "question": "I can't access the VPN after my password reset.",
+      "expected_tool": "raise_it_ticket",
+      "expected_args": {}
+    }
+  ]
+}

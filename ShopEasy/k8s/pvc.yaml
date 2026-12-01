@@ -1,0 +1,14 @@
+# PersistentVolumeClaim = a disk that survives pod restarts.
+# It replaces the Docker volume "shopeasy-data": shop.db, auth.db, memory.db and
+# checkpoints.db live here. kind ships a default "standard" storage class, so no setup needed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shopeasy-data
+  namespace: shopeasy
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

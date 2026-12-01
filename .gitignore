@@ -1,0 +1,50 @@
+# =====================================================================
+# Agentic_AI_P2 — what must NOT go to GitHub
+# (applies to every folder: LangGraph, langchain, RAG_over_API, Advanced Rag, ShopEasy)
+# =====================================================================
+
+# ---- Secrets: real API keys live only on your machine ----
+.env
+.env.*
+!.env.example
+
+# ---- Python virtual environments (recreate with: pip install -r requirements.txt) ----
+.venv/
+venv/
+env/
+
+# ---- Python caches / build output ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---- OS and editor files ----
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ---- Local databases and vector stores (re-created when the apps run) ----
+*.db
+*.sqlite
+*.sqlite3
+qdrant_data/
+qdrant_local/
+qdrant_storage/
+output/
+runs/
+ShopEasy/data/
+
+# ---- Archives and logs ----
+*.tgz
+*.tar.gz
+*.zip
+*.log
+
+# ---- Teaching material (kept locally, not needed to run the code) ----
+ShopEasy/teaching/
+/Agent_Engineering_Teaching_Guide.pdf
