@@ -1,0 +1,8 @@
+# MCP Python SDK (official). Version 2 uses MCPServer (v1 called it FastMCP).
+mcp>=2.3,<3
+# Calls the Jenkins REST API
+requests>=2.32
+# Reads the .env file
+python-dotenv>=1.0
+# Gemini (Google AI Studio) for the AI agent in 03_gemini_agent.py
+google-genai>=3.7,<4

@@ -1,0 +1,33 @@
+# Optional shortcut: start Jenkins AND the MCP server together.
+#   docker compose up -d --build
+# The two containers share the "jenkins-net" network, so the MCP server
+# reaches Jenkins at http://jenkins:8080 (container name = host name).
+services:
+  jenkins:
+    image: jenkins/jenkins:lts-jdk21
+    container_name: jenkins
+    ports:
+      - "8080:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+    networks: [jenkins-net]
+
+  jenkins-mcp:
+    build: .
+    container_name: jenkins-mcp
+    ports:
+      - "8000:8000"
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_USER: ${JENKINS_USER}
+      JENKINS_API_TOKEN: ${JENKINS_API_TOKEN}
+      JENKINS_ALLOW_BUILDS: ${JENKINS_ALLOW_BUILDS:-false}
+    depends_on: [jenkins]
+    networks: [jenkins-net]
+
+volumes:
+  jenkins_home:
+
+networks:
+  jenkins-net:
+    name: jenkins-net
