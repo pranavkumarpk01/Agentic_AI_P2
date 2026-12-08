@@ -119,7 +119,7 @@ jobs:
   deploy:
     name: 3. Deploy on Docker
     needs: build
-    runs-on: [self-hosted, shopeasy]   # your machine, registered with label "shopeasy"
+    runs-on: [self-hosted]   # your machine, registered with label "shopeasy"
     environment: production            # can require a manual approval (see guide)
     env:
       IMAGE: ${{ needs.build.outputs.image }}
