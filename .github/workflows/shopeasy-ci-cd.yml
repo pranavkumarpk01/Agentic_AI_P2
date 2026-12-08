@@ -1,0 +1,164 @@
+# ShopEasy CI/CD pipeline
+#
+#   push to main  --> 1. test --> 2. build & push image --> 3. deploy on Docker
+#   pull request  --> 1. test only
+#
+# Jobs 1 and 2 run on GitHub's own Linux machines.
+# Job 3 runs on YOUR machine (a "self-hosted runner") that has Docker installed,
+# because that is where the app is deployed.
+
+name: ShopEasy CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:                      # only run when ShopEasy (or this file) changes
+      - "ShopEasy/**"
+      - ".github/workflows/shopeasy-ci-cd.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "ShopEasy/**"
+      - ".github/workflows/shopeasy-ci-cd.yml"
+  workflow_dispatch:            # adds a "Run workflow" button in the Actions tab
+
+# Never run two deployments at the same time
+concurrency:
+  group: shopeasy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CONTAINER_NAME: shopeasy
+  APP_PORT: "8501"
+
+jobs:
+  # ------------------------------------------------------------ 1. CI: test
+  test:
+    name: 1. Run tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ShopEasy
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ShopEasy/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run unit tests (no Gemini key needed)
+        run: pytest -v
+
+  # ------------------------------------------- 2. CI: build and push image
+  build:
+    name: 2. Build & push Docker image
+    needs: test                              # only if the tests passed
+    if: github.event_name != 'pull_request'  # PRs are tested, never shipped
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.tag.outputs.image }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Pick the image name and tag (short commit id)
+        id: tag
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          echo "repo=${DOCKERHUB_USERNAME}/shopeasy-agent" >> "$GITHUB_OUTPUT"
+          echo "image=${DOCKERHUB_USERNAME}/shopeasy-agent:${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      # QEMU + Buildx let one Linux machine build images for Intel AND Apple Silicon
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build a test image
+        uses: docker/build-push-action@v7
+        with:
+          context: ShopEasy
+          load: true                 # keep it on this machine for the smoke test
+          tags: shopeasy-agent:ci
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name smoke -p 8501:8501 -e GOOGLE_API_KEY=dummy shopeasy-agent:ci
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8501/_stcore/health; then echo " -> app is up"; exit 0; fi
+            sleep 2
+          done
+          echo "App did not become healthy"; docker logs smoke; exit 1
+
+      - name: Build for Intel + Apple Silicon and push to Docker Hub
+        uses: docker/build-push-action@v7
+        with:
+          context: ShopEasy
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.tag.outputs.image }}
+            ${{ steps.tag.outputs.repo }}:latest
+
+  # ------------------------------------------------------------ 3. CD: deploy
+  deploy:
+    name: 3. Deploy on Docker
+    needs: build
+    runs-on: [self-hosted, shopeasy]   # your machine, registered with label "shopeasy"
+    environment: production            # can require a manual approval (see guide)
+    env:
+      IMAGE: ${{ needs.build.outputs.image }}
+    steps:
+      - name: Pull the new image
+        run: docker pull "$IMAGE"
+
+      - name: Write the runtime env file (the secret never goes into the image)
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+        run: |
+          umask 077
+          printf 'GOOGLE_API_KEY=%s\nGEMINI_MODEL=%s\n' "$GOOGLE_API_KEY" "$GEMINI_MODEL" > shopeasy.env
+
+      - name: Replace the running container
+        run: |
+          docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+          docker run -d --name "$CONTAINER_NAME" \
+            --restart unless-stopped \
+            --env-file shopeasy.env \
+            -p "127.0.0.1:${APP_PORT}:8501" \
+            -v shopeasy-data:/app/data \
+            "$IMAGE"
+
+      - name: Remove the env file
+        if: always()
+        run: rm -f shopeasy.env
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs "http://localhost:${APP_PORT}/_stcore/health"; then
+              echo " -> ShopEasy is live at http://localhost:${APP_PORT}"; exit 0
+            fi
+            sleep 2
+          done
+          echo "Deployment failed the health check"; docker logs "$CONTAINER_NAME"; exit 1
+
+      - name: Clean up old images
+        if: success()
+        run: docker image prune -f
